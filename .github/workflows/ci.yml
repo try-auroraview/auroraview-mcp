@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   rust:
-    name: Rust MCP Server (${{ matrix.os }})
+    name: Rust Adapter (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -28,6 +28,54 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check
-      - run: cargo test --lib
-      - run: cargo clippy --lib -- -D warnings
+      - run: cargo test --all-targets
+      - run: cargo clippy --all-targets -- -D warnings
+
+  python:
+    name: Python Contracts (${{ matrix.os }}, Python ${{ matrix.python }}, dcc-mcp-core ${{ matrix.core }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.12']
+        core: ['0.20.41', '0.22.2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest pytest-timeout requests "jsonschema>=4.0,<5" "dcc-mcp-core==${{ matrix.core }}"
+      - name: Run contract tests
+        env:
+          PYTHONPATH: python
+        run: pytest tests/python -v
+
+  wheel:
+    name: Lint, Build, and Isolated Wheel Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build==1.2.2 hatchling==1.27.0 ruff==0.11.13
+      - name: Check lint and formatting
+        run: |
+          ruff check python tests/python examples tools
+          ruff format --check python tests/python examples tools
+      - name: Build wheel and sdist
+        run: python -m build --no-isolation --outdir dist .
+      - name: Consume installed wheel outside checkout
+        run: |
+          wheel=$(ls dist/*.whl | head -n 1)
+          python -m venv .wheel-env
+          .wheel-env/bin/python -m pip install "$wheel" "dcc-mcp-core==0.22.2" pytest pytest-timeout requests
+          .wheel-env/bin/python tools/check_wheel.py --tests tests/python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auroraview-mcp-dist
+          path: dist/*
+          if-no-files-found: error

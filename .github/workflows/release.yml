@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish_pypi:
+        description: 'Publish Python wheel and sdist to PyPI via OIDC Trusted Publishing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Verify and build distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build==1.2.2 hatchling==1.27.0 ruff==0.11.13 pytest pytest-timeout requests "jsonschema>=4.0,<5" "dcc-mcp-core==0.22.2"
+      - name: Run tests and lint
+        env:
+          PYTHONPATH: python
+        run: |
+          pytest tests/python -v
+          ruff check python tests/python examples tools
+          ruff format --check python tests/python examples tools
+      - name: Build wheel and sdist
+        run: python -m build --no-isolation --outdir dist .
+      - name: Verify wheel in isolated environment
+        run: |
+          wheel=$(ls dist/*.whl | head -n 1)
+          python -m venv .wheel-env
+          .wheel-env/bin/python -m pip install "$wheel" "dcc-mcp-core==0.22.2" pytest pytest-timeout requests
+          .wheel-env/bin/python tools/check_wheel.py --tests tests/python
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: sha256sum *.whl *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auroraview-mcp-dist
+          path: dist/*
+          if-no-files-found: error
+
+  publish-github:
+    name: Publish GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: auroraview-mcp-dist
+          path: release-assets
+      - name: Verify checksums
+        working-directory: release-assets
+        run: sha256sum --check SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_pypi)
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: auroraview-mcp-dist
+          path: dist
+      - name: Verify checksums
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+          skip-existing: true
