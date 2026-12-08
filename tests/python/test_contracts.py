@@ -14,6 +14,8 @@ from auroraview_mcp import (
     ToolSet,
 )
 
+pytestmark = pytest.mark.usefixtures("network_guard")
+
 INPUT = {
     "type": "object",
     "properties": {"name": {"type": "string", "minLength": 1}},

@@ -19,15 +19,27 @@ Unified MCP integration for the AuroraView ecosystem built directly on the
 
 ## Quick checks
 
-```powershell
-cargo test --all-targets
-cargo clippy --all-targets -- -D warnings
-```
+After installing test dependencies in the selected interpreter, run offline
+contracts independently of a Core service:
 
 ```powershell
-$env:PYTHONPATH = "python"
-pytest tests/python -v
-ruff check python tests/python examples tools
+vx just test-offline
+vx just test-schema
+```
+
+Set `AURORAVIEW_TEST_PYTHON` to select an existing interpreter. Offline contract checks
+deny Python DNS, socket connections and urllib HTTP access. The guard does not
+intercept native code or child-process networking. The Core integration suite
+is explicit, permits numeric loopback addresses only, and disables inherited
+proxy settings. Schema clients use the local-only resolver, including on
+Python 3.7.
+
+```powershell
+vx just test-integration
+vx just test
+vx just lint
+vx cargo test --all-targets
+vx cargo clippy --all-targets -- -D warnings
 ```
 
 MIT; see [LICENSE](LICENSE).

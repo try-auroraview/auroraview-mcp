@@ -14,6 +14,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  offline:
+    name: Offline Contracts (Python ${{ matrix.python }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.7', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: loonghao/vx@vx-v0.9.33
+        with:
+          version: '0.9.33'
+          github-token: ${{ github.token }}
+      - name: Install test dependencies without Core
+        env:
+          AURORAVIEW_TEST_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: vx uv@0.12.7 pip install --python "$AURORAVIEW_TEST_PYTHON" pytest pytest-timeout "jsonschema>=4.0,<5"
+      - name: Run offline contracts and schema regressions
+        env:
+          AURORAVIEW_TEST_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: vx just test-offline
+
   rust:
     name: Rust Adapter (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
