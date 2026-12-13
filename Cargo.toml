@@ -28,5 +28,10 @@ dashmap = "6.1.0"
 uuid = "1.23.1"
 
 [dev-dependencies]
+criterion = "0.8"
 rstest = "0.26.1"
 tokio = { version = "1.48", features = ["macros", "rt-multi-thread"] }
+
+[[bench]]
+name = "registry_bench"
+harness = false

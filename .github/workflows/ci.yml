@@ -55,8 +55,11 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --all-targets
-      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --locked --all-targets
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Compile the registry benchmark
+        if: runner.os == 'Linux'
+        run: cargo bench --locked --bench registry_bench --no-run
 
   python:
     name: Python Contracts (${{ matrix.os }}, Python ${{ matrix.python }}, dcc-mcp-core ${{ matrix.core }})
