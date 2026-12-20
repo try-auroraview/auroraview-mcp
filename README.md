@@ -1,9 +1,11 @@
 # AuroraView MCP
 
+[try-auroraview](https://github.com/try-auroraview) · [Website](https://try-auroraview.github.io/) · [Core Repo](https://github.com/try-auroraview/auroraview) · [DCC-MCP Core](https://github.com/dcc-mcp/dcc-mcp-core) · [llms.txt](https://try-auroraview.github.io/llms.txt)
+
 Unified MCP integration for the AuroraView ecosystem built directly on the
-[`dcc-mcp-core`](https://github.com/loonghao/dcc-mcp-core) framework and SDK
-(replaces the former standalone `rmcp`/OAuth/mDNS boilerplate and consolidates
-`auroraview-dcc-mcp`).
+[`dcc-mcp-core`](https://github.com/dcc-mcp/dcc-mcp-core) framework and SDK.
+It replaces the former standalone `rmcp`/OAuth/mDNS boilerplate and consolidates
+the archived `auroraview-dcc-mcp` package.
 
 ## Components
 
@@ -16,6 +18,11 @@ Unified MCP integration for the AuroraView ecosystem built directly on the
    - `Tool`, `ToolSet`, `ToolSession`, `UIBinding`, and `BackendSession` / `Connection`
      (with a `auroraview_dcc_mcp` compatibility shim for existing callers).
    - Zero native AuroraView, Qt, Blender, or Unreal runtime dependencies.
+
+## Guides and examples
+
+- [Native clients guide](docs/native-clients.md)
+- [Native tool client example](examples/native_tool_client.py)
 
 ## Quick checks
 
@@ -41,5 +48,7 @@ vx just lint
 vx cargo test --all-targets
 vx cargo clippy --all-targets -- -D warnings
 ```
+
+## License
 
 MIT; see [LICENSE](LICENSE).
